@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Bot, Cpu, RotateCcw, Send, Sparkles, Trash2 } from 'lucide-react';
-import { useBreathwise } from '../context/BreathwiseContext';
+import { AlertTriangle, Bot, RotateCcw } from 'lucide-react';
+import { useBreathwise } from '../hooks/useBreathwise';
 import { askBreathwiseAssistant } from '../services/aiService';
 import type { ChatMessage } from '../types';
+import { AssistantHeaderCard } from '../components/assistant/AssistantHeaderCard';
+import { ChatComposer } from '../components/assistant/ChatComposer';
 import { ChatMessageBubble } from '../components/assistant/ChatMessageBubble';
 import { SuggestedQuestionsPanel } from '../components/assistant/SuggestedQuestionsPanel';
-import { AqiBadge } from '../components/common/AqiBadge';
 import { Card } from '../components/common/Card';
 
 export function AssistantPage() {
@@ -77,53 +78,14 @@ export function AssistantPage() {
 
   return (
     <div className="space-y-4">
-      <Card ariaLabel="Assistant context summary">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
-              <Bot className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-900">
-                  Context-Aware Clean Air Assistant
-                </h2>
-                <AqiBadge category={airQuality.category} size="sm" />
-              </div>
-              <p className="text-xs text-slate-600">
-                Using {airQuality.location.name} AQI {airQuality.aqi} (PM2.5: {airQuality.pm25}{' '}
-                µg/m³) • Family of {preferences.familySize}
-                {preferences.hasChildren ? ' • Children' : ''}
-                {preferences.hasElderly ? ' • Elderly' : ''}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {hasSessionApiKey ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>OpenRouter Live ({configuredModel})</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-900">
-                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Rule-Based Assistant Mode</span>
-              </span>
-            )}
-            {chatHistory.length > 0 && (
-              <button
-                type="button"
-                onClick={clearChat}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Clear Chat</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </Card>
+      <AssistantHeaderCard
+        airQuality={airQuality}
+        preferences={preferences}
+        hasSessionApiKey={hasSessionApiKey}
+        configuredModel={configuredModel}
+        hasHistory={chatHistory.length > 0}
+        onClearChat={clearChat}
+      />
 
       {lastWarning && (
         <div
@@ -202,28 +164,12 @@ export function AssistantPage() {
             <div ref={messagesEndRef} />
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
-            <label htmlFor="assistant-chat-input" className="sr-only">
-              Ask Breathwise AI a question
-            </label>
-            <input
-              id="assistant-chat-input"
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about morning walks, windows, masks, indoor air, or low-emission habits..."
-              maxLength={800}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || isSending}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              <span>Send</span>
-            </button>
-          </form>
+          <ChatComposer
+            value={input}
+            isSending={isSending}
+            onChange={setInput}
+            onSubmit={handleSubmit}
+          />
         </Card>
       </div>
     </div>

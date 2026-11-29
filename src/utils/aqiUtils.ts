@@ -54,7 +54,8 @@ export function getAqiCategoryMeta(category: AqiCategory): AqiCategoryMeta {
         accentTextClasses: 'text-teal-700',
         barColorHex: '#0d9488',
         iconName: 'info',
-        description: 'Acceptable air quality; unusually sensitive individuals should monitor symptoms.',
+        description:
+          'Acceptable air quality; unusually sensitive individuals should monitor symptoms.',
       };
     case 'Poor':
       return {
@@ -66,7 +67,8 @@ export function getAqiCategoryMeta(category: AqiCategory): AqiCategoryMeta {
         accentTextClasses: 'text-amber-800',
         barColorHex: '#d97706',
         iconName: 'alert-triangle',
-        description: 'Elevated particulate pollution; limit prolonged outdoor exertion, especially for children and elders.',
+        description:
+          'Elevated particulate pollution; limit prolonged outdoor exertion, especially for children and elders.',
       };
     case 'Very Poor':
       return {
@@ -78,7 +80,8 @@ export function getAqiCategoryMeta(category: AqiCategory): AqiCategoryMeta {
         accentTextClasses: 'text-orange-800',
         barColorHex: '#ea580c',
         iconName: 'shield-alert',
-        description: 'High smog risk; shift exercise indoors, seal drafts, and wear a well-fitted N95/FFP2 mask outdoors.',
+        description:
+          'High smog risk; shift exercise indoors, seal drafts, and wear a well-fitted N95/FFP2 mask outdoors.',
       };
     case 'Severe':
       return {
@@ -90,7 +93,8 @@ export function getAqiCategoryMeta(category: AqiCategory): AqiCategoryMeta {
         accentTextClasses: 'text-rose-800',
         barColorHex: '#e11d48',
         iconName: 'octagon-alert',
-        description: 'Hazardous winter smog conditions; stay indoors as much as possible and follow local health advisories.',
+        description:
+          'Hazardous winter smog conditions; stay indoors as much as possible and follow local health advisories.',
       };
   }
 }

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Leaf, Moon, Sun, Sunrise } from 'lucide-react';
-import { useBreathwise } from '../context/BreathwiseContext';
+import { useBreathwise } from '../hooks/useBreathwise';
 import type { PlannerActivity, PlannerTimeOfDay } from '../types';
 import { generateDailyPlannerActivities } from '../utils/recommendationEngine';
 import { AqiBadge } from '../components/common/AqiBadge';
@@ -41,9 +41,7 @@ export function PlannerPage() {
     [airQuality.aqi, preferences]
   );
 
-  const completedCount = activities.filter((item) =>
-    completedPlannerIds.includes(item.id)
-  ).length;
+  const completedCount = activities.filter((item) => completedPlannerIds.includes(item.id)).length;
   const completionPct =
     activities.length > 0 ? Math.round((completedCount / activities.length) * 100) : 0;
 
@@ -91,7 +89,10 @@ export function PlannerPage() {
           <div className="flex flex-wrap gap-4">
             <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2.5">
               <p className="text-xs font-medium text-teal-800">Daily Completion</p>
-              <p data-testid="planner-completion-pct" className="text-xl font-extrabold text-teal-950">
+              <p
+                data-testid="planner-completion-pct"
+                className="text-xl font-extrabold text-teal-950"
+              >
                 {completionPct}%{' '}
                 <span className="text-xs font-medium text-teal-700">
                   ({completedCount}/{activities.length})

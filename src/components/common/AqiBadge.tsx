@@ -1,10 +1,5 @@
-import {
-  AlertTriangle,
-  Info,
-  OctagonAlert,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
+import React from 'react';
+import { AlertTriangle, Info, OctagonAlert, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { AqiCategory } from '../../types';
 import { getAqiCategoryMeta } from '../../utils/aqiUtils';
 
@@ -14,22 +9,25 @@ interface AqiBadgeProps {
   size?: 'sm' | 'md';
 }
 
-export function AqiBadge({ category, showRange = false, size = 'md' }: AqiBadgeProps) {
+const ICON_MAP = {
+  'shield-check': ShieldCheck,
+  info: Info,
+  'alert-triangle': AlertTriangle,
+  'shield-alert': ShieldAlert,
+  'octagon-alert': OctagonAlert,
+} as const;
+
+/**
+ * Accessible AQI severity badge pairing color with icon, label, and optional numeric range.
+ */
+export const AqiBadge = React.memo(function AqiBadge({
+  category,
+  showRange = false,
+  size = 'md',
+}: AqiBadgeProps) {
   const meta = getAqiCategoryMeta(category);
-
-  const Icon =
-    meta.iconName === 'shield-check'
-      ? ShieldCheck
-      : meta.iconName === 'info'
-        ? Info
-        : meta.iconName === 'alert-triangle'
-          ? AlertTriangle
-          : meta.iconName === 'shield-alert'
-            ? ShieldAlert
-            : OctagonAlert;
-
-  const sizeClasses =
-    size === 'sm' ? 'px-2.5 py-0.5 text-xs gap-1' : 'px-3 py-1 text-sm gap-1.5';
+  const Icon = ICON_MAP[meta.iconName];
+  const sizeClasses = size === 'sm' ? 'px-2.5 py-0.5 text-xs gap-1' : 'px-3 py-1 text-sm gap-1.5';
 
   return (
     <span
@@ -40,4 +38,4 @@ export function AqiBadge({ category, showRange = false, size = 'md' }: AqiBadgeP
       {showRange && <span className="opacity-80">({meta.rangeLabel})</span>}
     </span>
   );
-}
+});

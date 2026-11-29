@@ -7,12 +7,7 @@ interface CardProps {
   ariaLabel?: string;
 }
 
-export function Card({
-  children,
-  className = '',
-  as: Component = 'div',
-  ariaLabel,
-}: CardProps) {
+export function Card({ children, className = '', as: Component = 'div', ariaLabel }: CardProps) {
   return (
     <Component
       aria-label={ariaLabel}

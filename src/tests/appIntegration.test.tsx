@@ -122,9 +122,7 @@ describe('Breathwise Application Integration & Accessibility', () => {
     await user.click(screen.getByRole('link', { name: 'Impact Tracker' }));
     expect(await screen.findByTestId('sim-weekly-co2')).toHaveTextContent('4.2 kg');
 
-    await user.click(
-      screen.getByRole('button', { name: /Adopt reusable shopping bags/i })
-    );
+    await user.click(screen.getByRole('button', { name: /Adopt reusable shopping bags/i }));
     expect(screen.getByTestId('sim-weekly-co2')).toHaveTextContent('0.48 kg');
 
     // Quick action form validation & successful logging
@@ -133,10 +131,7 @@ describe('Breathwise Application Integration & Accessibility', () => {
       'Please enter a short description of the sustainable action.'
     );
 
-    await user.type(
-      screen.getByPlaceholderText(/Took metro instead of car/i),
-      'Shared EV cab'
-    );
+    await user.type(screen.getByPlaceholderText(/Took metro instead of car/i), 'Shared EV cab');
     await user.click(screen.getByRole('button', { name: /Log Action/i }));
     expect(await screen.findByText(/Logged "Shared EV cab"/i)).toBeInTheDocument();
   });
@@ -152,29 +147,21 @@ describe('Breathwise Application Integration & Accessibility', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Cooking Smoke' }));
     expect(screen.getByText(/Cooking Smoke & Tadka Exhaust Control/i)).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Smart Timed Ventilation & Draft Sealing/i)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Smart Timed Ventilation & Draft Sealing/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Sustainable Choices' }));
-    expect(
-      await screen.findByText('Sustainable Everyday Alternatives')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Sustainable Everyday Alternatives')).toBeInTheDocument();
     const adoptButtons = screen.getAllByRole('button', { name: 'Mark as Adopted' });
     await user.click(adoptButtons[0]);
     expect(screen.getByTestId('adopted-co2-potential')).not.toHaveTextContent('~0 kg');
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));
-    expect(
-      await screen.findByText('Shareable Community Awareness Card')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Shareable Community Awareness Card')).toBeInTheDocument();
     expect(screen.getAllByText('Household Profile').length).toBeGreaterThan(0);
     expect(screen.queryByLabelText('OpenRouter API Key')).not.toBeInTheDocument();
 
     // Expand collapsible Developer GenAI Setup and save session key
-    await user.click(
-      screen.getByRole('button', { name: /Developer GenAI Setup/i })
-    );
+    await user.click(screen.getByRole('button', { name: /Developer GenAI Setup/i }));
     await user.type(screen.getByLabelText('OpenRouter API Key'), 'sk-or-demo-key');
     await user.click(screen.getByRole('button', { name: 'Save Session Configuration' }));
     expect(window.sessionStorage.getItem('breathwise:session:openrouter_api_key')).toBe(

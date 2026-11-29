@@ -1,15 +1,12 @@
 import type {
   AirQualityReading,
+  AqiRecommendationBundle,
   ChatMessage,
   UserPreferences,
 } from '../types';
 import { formatUpdatedTimestamp, isHighPollution, isSevereOrVeryPoor } from '../utils/aqiUtils';
 import { getAqiRecommendations } from '../utils/recommendationEngine';
-import {
-  DEFAULT_OPENROUTER_MODEL,
-  getConfiguredModel,
-  getSessionApiKey,
-} from './storageService';
+import { DEFAULT_OPENROUTER_MODEL, getConfiguredModel, getSessionApiKey } from './storageService';
 
 export const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const AI_REQUEST_TIMEOUT_MS = 20000;
@@ -75,10 +72,91 @@ export interface AiCompletionResult {
   warningMessage?: string;
 }
 
-/**
- * Strips potentially unsafe HTML tags and normalizes plain text output
- * before rendering in React.
- */
+interface TopicFallbackGuidance {
+  actions: string[];
+  reason: string;
+  benefit: string;
+}
+
+interface TopicFallbackRule {
+  keywords: string[];
+  build: (
+    rec: AqiRecommendationBundle,
+    highPollution: boolean,
+    severe: boolean
+  ) => TopicFallbackGuidance;
+}
+
+const TOPIC_FALLBACK_RULES: TopicFallbackRule[] = [
+  {
+    keywords: ['walk', 'jog', 'run', 'outdoor'],
+    build: (_, highPollution) => ({
+      actions: highPollution
+        ? [
+            'Skip outdoor jogging or brisk morning walks today; choose 20–30 minutes of indoor yoga, stretching, or bodyweight movement.',
+            'If you must step out for essential errands, wear a well-fitted N95/FFP2 mask and avoid busy main roads.',
+            'Wait until hourly AQI drops to Satisfactory/Good before resuming outdoor workouts.',
+          ]
+        : [
+            'Enjoy an outdoor walk in a tree-lined park away from main-road diesel exhaust.',
+            'Check hourly AQI trends before heading out in case evening inversion increases haze.',
+          ],
+      reason: highPollution
+        ? 'Vigorous outdoor breathing multiplies the volume of PM2.5 and NO2 inhaled per minute.'
+        : 'Light-to-moderate exercise in cleaner air supports respiratory fitness without heavy pollutant intake.',
+      benefit: highPollution
+        ? 'Protects lung function and prevents post-walk throat irritation or wheezing.'
+        : 'Maintains physical fitness safely with minimal particulate exposure.',
+    }),
+  },
+  {
+    keywords: ['window', 'ventilat', 'indoor', 'purifier'],
+    build: (rec) => ({
+      actions: [
+        rec.windowGuidance,
+        'Use damp mopping instead of dry broom sweeping (jhadu) so settled dust does not become airborne.',
+        'Turn on your kitchen chimney or exhaust fan before lighting the stove and keep it running 10 minutes after cooking.',
+        'Avoid burning incense (agarbatti), mosquito coils, or tobacco indoors; prioritize any HEPA purifier in the main bedroom overnight.',
+      ],
+      reason:
+        'Outdoor PM2.5 rapidly enters open windows during smog, while cooking smoke and dry sweeping trap fine particles inside closed rooms.',
+      benefit:
+        'Cuts indoor particulate concentration substantially using zero-cost or low-cost household habits.',
+    }),
+  },
+  {
+    keywords: ['child', 'elder', 'family', '300'],
+    build: (rec, _, severe) => ({
+      actions: [
+        severe
+          ? 'Keep children and elders indoors today; cancel outdoor sports and follow official school/municipal advisories.'
+          : rec.recommendedActions[0],
+        'Create one cleaner-air room with closed doors/windows, wet-mopped floors, and sealed door gaps using a rolled cotton towel.',
+        'Keep prescribed inhalers or medications handy and watch for coughing, wheezing, or unusual fatigue.',
+      ],
+      reason:
+        'Children breathe faster per kilogram of body weight and elders often have higher cardiovascular sensitivity to PM2.5.',
+      benefit:
+        'Significantly lowers respiratory strain for vulnerable household members during winter smog episodes.',
+    }),
+  },
+  {
+    keywords: ['carbon', 'footprint', 'routine', 'emission'],
+    build: () => ({
+      actions: [
+        'Replace short solo car or two-wheeler trips with metro, bus, carpooling, or batched neighborhood errands.',
+        'Set AC/heating mindfully, switch off standby plugs, and run water heaters on timers.',
+        'Segregate wet kitchen waste for composting and never burn dry leaves or household trash.',
+      ],
+      reason:
+        'Tailpipe exhaust, thermal power demand, and open waste burning directly drive both carbon emissions and local particulate smoke.',
+      benefit:
+        'Saves household fuel and electricity costs while building sustainable community habits.',
+    }),
+  },
+];
+
+/** Strips unsafe HTML tags and normalizes whitespace for plain-text rendering. */
 export function sanitizePlainText(input: string): string {
   return input
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
@@ -118,15 +196,35 @@ export function buildContextMessage(context: AssistantContextPayload): string {
 
 interface OpenRouterResponsePayload {
   model?: string;
-  choices?: Array<{
-    message?: {
-      content?: string;
-    };
-  }>;
-  error?: {
-    message?: string;
-    code?: number;
-  };
+  choices?: Array<{ message?: { content?: string } }>;
+}
+
+function mapHttpStatusToAiError(status: number, model: string): AiServiceError | null {
+  if (status === 401 || status === 403) {
+    return new AiServiceError(
+      'invalid_key',
+      'OpenRouter rejected the API key. Check that your session key is valid and active.'
+    );
+  }
+  if (status === 429) {
+    return new AiServiceError(
+      'rate_limit',
+      'OpenRouter rate limit reached for free models. Please wait a moment and try again.'
+    );
+  }
+  if (status === 404 || status === 502 || status === 503) {
+    return new AiServiceError(
+      'model_unavailable',
+      `The selected OpenRouter model (${model}) is temporarily unavailable.`
+    );
+  }
+  if (status >= 400) {
+    return new AiServiceError(
+      'network_error',
+      `OpenRouter returned HTTP ${status}. Switching to local rule-based guidance.`
+    );
+  }
+  return null;
 }
 
 export async function requestOpenRouterCompletion(
@@ -161,7 +259,6 @@ export async function requestOpenRouterCompletion(
     (typeof import.meta.env?.VITE_OPENROUTER_SITE_URL === 'string' &&
       import.meta.env.VITE_OPENROUTER_SITE_URL) ||
     window.location.origin;
-
   const appName =
     (typeof import.meta.env?.VITE_OPENROUTER_APP_NAME === 'string' &&
       import.meta.env.VITE_OPENROUTER_APP_NAME) ||
@@ -187,50 +284,18 @@ export async function requestOpenRouterCompletion(
             content: `${BREATHWISE_SYSTEM_PROMPT}\n\n${buildContextMessage(context)}`,
           },
           ...recentHistory,
-          {
-            role: 'user',
-            content: cleanQuestion,
-          },
+          { role: 'user', content: cleanQuestion },
         ],
       }),
     });
 
-    if (response.status === 401 || response.status === 403) {
-      throw new AiServiceError(
-        'invalid_key',
-        'OpenRouter rejected the API key. Check that your session key is valid and active.'
-      );
-    }
-
-    if (response.status === 429) {
-      throw new AiServiceError(
-        'rate_limit',
-        'OpenRouter rate limit reached for free models. Please wait a moment and try again.'
-      );
-    }
-
-    if (response.status === 404 || response.status === 503 || response.status === 502) {
-      throw new AiServiceError(
-        'model_unavailable',
-        `The selected OpenRouter model (${model}) is temporarily unavailable.`
-      );
-    }
-
-    if (!response.ok) {
-      throw new AiServiceError(
-        'network_error',
-        `OpenRouter returned HTTP ${response.status}. Switching to local rule-based guidance.`
-      );
-    }
+    const httpError = mapHttpStatusToAiError(response.status, model);
+    if (httpError) throw httpError;
 
     const data = (await response.json()) as OpenRouterResponsePayload;
     const rawContent = data.choices?.[0]?.message?.content;
-
     if (!rawContent || typeof rawContent !== 'string') {
-      throw new AiServiceError(
-        'invalid_response',
-        'OpenRouter returned an empty response.'
-      );
+      throw new AiServiceError('invalid_response', 'OpenRouter returned an empty response.');
     }
 
     return {
@@ -238,9 +303,7 @@ export async function requestOpenRouterCompletion(
       modelUsed: data.model || model,
     };
   } catch (err) {
-    if (err instanceof AiServiceError) {
-      throw err;
-    }
+    if (err instanceof AiServiceError) throw err;
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new AiServiceError(
         'timeout',
@@ -258,8 +321,6 @@ export async function requestOpenRouterCompletion(
 
 /**
  * Deterministic rule-based local fallback when OpenRouter is unconfigured or unavailable.
- * Follows the exact 5-section structure and never recommends unsafe outdoor exposure
- * during high pollution.
  */
 export function generateRuleBasedFallbackResponse(
   question: string,
@@ -271,6 +332,20 @@ export function generateRuleBasedFallbackResponse(
   const highPollution = isHighPollution(reading.category);
   const severe = isSevereOrVeryPoor(reading.category);
 
+  const matchedRule = TOPIC_FALLBACK_RULES.find((rule) =>
+    rule.keywords.some((kw) => q.includes(kw))
+  );
+
+  const guidance: TopicFallbackGuidance = matchedRule
+    ? matchedRule.build(recommendations, highPollution, severe)
+    : {
+        actions: recommendations.recommendedActions,
+        reason:
+          'Fine particles (PM2.5) stay suspended in cool winter air and penetrate deep into lungs, increasing airway inflammation.',
+        benefit:
+          'Reduces daily household particulate exposure while avoiding unnecessary emissions.',
+      };
+
   const locationLabel = `${reading.location.name}${
     reading.location.region ? ` (${reading.location.region})` : ''
   }`;
@@ -278,69 +353,11 @@ export function generateRuleBasedFallbackResponse(
     reading.updatedAt
   )}`;
 
-  let topicActions: string[] = [...recommendations.recommendedActions];
-  let topicReason =
-    'Fine particles (PM2.5) stay suspended in cool winter air and penetrate deep into lungs, increasing airway inflammation.';
-  let topicBenefit =
-    'Reduces daily household particulate exposure while avoiding unnecessary emissions.';
-
-  if (q.includes('walk') || q.includes('jog') || q.includes('run') || q.includes('outdoor')) {
-    topicActions = highPollution
-      ? [
-          'Skip outdoor jogging or brisk morning walks today; choose 20–30 minutes of indoor yoga, stretching, or bodyweight movement.',
-          'If you must step out for essential errands, wear a well-fitted N95/FFP2 mask and avoid busy main roads.',
-          'Wait until hourly AQI drops to Satisfactory/Good before resuming outdoor workouts.',
-        ]
-      : [
-          'Enjoy an outdoor walk in a tree-lined park away from main-road diesel exhaust.',
-          'Check hourly AQI trends before heading out in case evening inversion increases haze.',
-        ];
-    topicReason = highPollution
-      ? 'Vigorous outdoor breathing multiplies the volume of PM2.5 and NO2 inhaled per minute.'
-      : 'Light-to-moderate exercise in cleaner air supports respiratory fitness without heavy pollutant intake.';
-    topicBenefit = highPollution
-      ? 'Protects lung function and prevents post-walk throat irritation or wheezing.'
-      : 'Maintains physical fitness safely with minimal particulate exposure.';
-  } else if (q.includes('window') || q.includes('ventilat') || q.includes('indoor') || q.includes('purifier')) {
-    topicActions = [
-      recommendations.windowGuidance,
-      'Use damp mopping instead of dry broom sweeping (jhadu) so settled dust does not become airborne.',
-      'Turn on your kitchen chimney or exhaust fan before lighting the stove and keep it running 10 minutes after cooking.',
-      'Avoid burning incense (agarbatti), mosquito coils, or tobacco indoors; prioritize any HEPA purifier in the main bedroom overnight.',
-    ];
-    topicReason =
-      'Outdoor PM2.5 rapidly enters open windows during smog, while cooking smoke and dry sweeping trap fine particles inside closed rooms.';
-    topicBenefit =
-      'Cuts indoor particulate concentration substantially using zero-cost or low-cost household habits.';
-  } else if (q.includes('child') || q.includes('elder') || q.includes('family') || q.includes('300')) {
-    topicActions = [
-      severe
-        ? 'Keep children and elders indoors today; cancel outdoor sports and follow official school/municipal advisories.'
-        : recommendations.recommendedActions[0],
-      'Create one cleaner-air room with closed doors/windows, wet-mopped floors, and sealed door gaps using a rolled cotton towel.',
-      'Keep prescribed inhalers or medications handy and watch for coughing, wheezing, or unusual fatigue.',
-    ];
-    topicReason =
-      'Children breathe faster per kilogram of body weight and elders often have higher cardiovascular sensitivity to PM2.5.';
-    topicBenefit =
-      'Significantly lowers respiratory strain for vulnerable household members during winter smog episodes.';
-  } else if (q.includes('carbon') || q.includes('footprint') || q.includes('routine') || q.includes('emission')) {
-    topicActions = [
-      'Replace short solo car or two-wheeler trips with metro, bus, carpooling, or batched neighborhood errands.',
-      'Set AC/heating mindfully, switch off standby plugs, and run water heaters on timers.',
-      'Segregate wet kitchen waste for composting and never burn dry leaves or household trash.',
-    ];
-    topicReason =
-      'Tailpipe exhaust, thermal power demand, and open waste burning directly drive both carbon emissions and local particulate smoke.';
-    topicBenefit =
-      'Saves household fuel and electricity costs while building sustainable community habits.';
-  }
-
   return [
     `1. Situation assessment:\nIn ${locationLabel}, current AQI is ${reading.aqi} (${reading.category}) with PM2.5 at ${reading.pm25} µg/m³ and PM10 at ${reading.pm10} µg/m³ (${dataTag}). ${recommendations.summary}`,
-    `2. Recommended actions:\n${topicActions.map((a) => `- ${a}`).join('\n')}`,
-    `3. Why these actions matter:\n${topicReason}`,
-    `4. Expected benefits:\n${topicBenefit}`,
+    `2. Recommended actions:\n${guidance.actions.map((a) => `- ${a}`).join('\n')}`,
+    `3. Why these actions matter:\n${guidance.reason}`,
+    `4. Expected benefits:\n${guidance.benefit}`,
     `5. Important precautions:\n${recommendations.sensitiveGroupNotice} ${recommendations.precautions.join(
       ' '
     )} Note: This guidance was generated by Breathwise's deterministic rule-based fallback engine (general advice, not a medical diagnosis).`,
@@ -354,19 +371,14 @@ export async function askBreathwiseAssistant(
 ): Promise<AiCompletionResult> {
   try {
     const result = await requestOpenRouterCompletion(question, context, options);
-    return {
-      content: result.content,
-      source: 'ai',
-      modelUsed: result.modelUsed,
-    };
+    return { content: result.content, source: 'ai', modelUsed: result.modelUsed };
   } catch (err) {
     const warningMessage =
       err instanceof AiServiceError
         ? err.message
         : 'AI service unavailable. Showing local rule-based guidance.';
-    const fallbackContent = generateRuleBasedFallbackResponse(question, context);
     return {
-      content: fallbackContent,
+      content: generateRuleBasedFallbackResponse(question, context),
       source: 'fallback',
       modelUsed: 'Breathwise Rule-Based Engine',
       warningMessage,

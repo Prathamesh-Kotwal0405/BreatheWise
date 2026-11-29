@@ -202,9 +202,7 @@ export async function fetchAirQualityForLocation(
       providerName: 'Open-Meteo Air Quality (CAMS Forecast)',
       updatedAt: new Date().toISOString(),
       hourlyTrend:
-        hourlyTrend.length > 0
-          ? hourlyTrend
-          : buildDemoAirQualityReading(location).hourlyTrend,
+        hourlyTrend.length > 0 ? hourlyTrend : buildDemoAirQualityReading(location).hourlyTrend,
     };
 
     saveCachedAqi(reading);

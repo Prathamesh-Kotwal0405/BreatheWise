@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Bot, CalendarCheck2, Share2, ShieldAlert, SlidersHorizontal } from 'lucide-react';
-import { useBreathwise } from '../context/BreathwiseContext';
+import { useBreathwise } from '../hooks/useBreathwise';
 import { getDataSourceLabel } from '../utils/aqiUtils';
 import { buildCommunityShareText } from '../utils/communityShare';
 import { getAqiRecommendations } from '../utils/recommendationEngine';
@@ -12,14 +12,8 @@ import { LocationSelector } from '../components/dashboard/LocationSelector';
 import { RecommendationsGrid } from '../components/dashboard/RecommendationsGrid';
 
 export function DashboardPage() {
-  const {
-    airQuality,
-    isLoadingAqi,
-    aqiError,
-    preferences,
-    setIsOnboardingOpen,
-    pushToast,
-  } = useBreathwise();
+  const { airQuality, isLoadingAqi, aqiError, preferences, setIsOnboardingOpen, pushToast } =
+    useBreathwise();
 
   const recommendations = getAqiRecommendations(airQuality.aqi, preferences);
   const sourceInfo = getDataSourceLabel(airQuality.source);
@@ -149,7 +143,8 @@ export function DashboardPage() {
                   24-Hour Air Quality &amp; PM2.5 Trend
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Track daily smog peaks (typically morning and late evening in winter) to time commutes and indoor routines.
+                  Track daily smog peaks (typically morning and late evening in winter) to time
+                  commutes and indoor routines.
                 </p>
               </div>
               <span className="text-xs font-medium text-slate-500">{sourceInfo.detail}</span>

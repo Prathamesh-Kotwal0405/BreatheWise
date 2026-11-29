@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Home, Wind } from 'lucide-react';
-import { useBreathwise } from '../context/BreathwiseContext';
+import { useBreathwise } from '../hooks/useBreathwise';
 import type { IndoorTopic } from '../types';
 import { isHighPollution } from '../utils/aqiUtils';
 import { getIndoorGuideForAqi } from '../utils/recommendationEngine';
@@ -30,10 +30,7 @@ export function IndoorAirPage() {
   );
 
   const filteredItems = useMemo(
-    () =>
-      selectedTopic === 'all'
-        ? items
-        : items.filter((item) => item.topic === selectedTopic),
+    () => (selectedTopic === 'all' ? items : items.filter((item) => item.topic === selectedTopic)),
     [items, selectedTopic]
   );
 
@@ -45,9 +42,7 @@ export function IndoorAirPage() {
         as="section"
         ariaLabel="Live outdoor to indoor ventilation guidance"
         className={
-          highPollution
-            ? 'border-amber-300 bg-amber-50/70'
-            : 'border-emerald-200 bg-emerald-50/60'
+          highPollution ? 'border-amber-300 bg-amber-50/70' : 'border-emerald-200 bg-emerald-50/60'
         }
       >
         <div className="flex items-start gap-3">

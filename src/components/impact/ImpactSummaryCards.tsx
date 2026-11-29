@@ -60,9 +60,7 @@ export function ImpactSummaryCards({ summary }: { summary: ImpactSummary }) {
             </div>
             <p data-testid={item.testId} className="mt-2 text-3xl font-extrabold text-slate-900">
               {item.value}{' '}
-              {item.unit && (
-                <span className="text-sm font-medium text-slate-500">{item.unit}</span>
-              )}
+              {item.unit && <span className="text-sm font-medium text-slate-500">{item.unit}</span>}
             </p>
             <p className="mt-1 text-xs text-slate-600">{item.subtext}</p>
           </Card>

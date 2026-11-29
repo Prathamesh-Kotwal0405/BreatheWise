@@ -151,8 +151,8 @@ export function WhatIfSimulator() {
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
             <span>
               Transparency Note: All values above are lifecycle carbon and fuel estimates. An
-              estimated CO2 reduction contributes to broader climate and emission goals and does
-              not translate into a specific measurable local PM2.5 reduction.
+              estimated CO2 reduction contributes to broader climate and emission goals and does not
+              translate into a specific measurable local PM2.5 reduction.
             </span>
           </div>
         </div>

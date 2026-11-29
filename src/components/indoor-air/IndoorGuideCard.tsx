@@ -1,3 +1,4 @@
+import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import type { IndoorGuideItem } from '../../types';
 import { Card } from '../common/Card';
@@ -11,7 +12,11 @@ const EFFORT_BADGE_MAP: Record<IndoorGuideItem['effortCost'], string> = {
 /**
  * Displays a single indoor air quality intervention with AQI-aware guidance and cost/effort tier.
  */
-export function IndoorGuideCard({ item }: { item: IndoorGuideItem }) {
+export const IndoorGuideCard = React.memo(function IndoorGuideCard({
+  item,
+}: {
+  item: IndoorGuideItem;
+}) {
   return (
     <Card as="article" ariaLabel={item.title} className="flex flex-col justify-between">
       <div className="space-y-3">
@@ -58,4 +63,4 @@ export function IndoorGuideCard({ item }: { item: IndoorGuideItem }) {
       </div>
     </Card>
   );
-}
+});

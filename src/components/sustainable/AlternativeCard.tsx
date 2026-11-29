@@ -1,3 +1,4 @@
+import React from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import type { SustainableAlternative } from '../../types';
 import { Card } from '../common/Card';
@@ -12,7 +13,7 @@ interface AlternativeCardProps {
 /**
  * Displays a sustainable lifestyle alternative with habit comparison and adoption state.
  */
-export function AlternativeCard({
+export const AlternativeCard = React.memo(function AlternativeCard({
   item,
   isAdopted,
   isPersonalizedMatch,
@@ -89,4 +90,4 @@ export function AlternativeCard({
       </div>
     </Card>
   );
-}
+});

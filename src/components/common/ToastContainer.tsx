@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { useBreathwise } from '../../context/BreathwiseContext';
+import { useBreathwise } from '../../hooks/useBreathwise';
 
 export function ToastContainer() {
   const { toasts, dismissToast } = useBreathwise();

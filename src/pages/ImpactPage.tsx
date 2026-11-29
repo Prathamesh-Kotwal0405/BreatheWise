@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useBreathwise } from '../context/BreathwiseContext';
+import { useBreathwise } from '../hooks/useBreathwise';
 import {
   buildCategoryDistributionData,
   buildMonthlyProgressData,
@@ -16,10 +16,7 @@ export function ImpactPage() {
 
   const summary = useMemo(() => calculateImpactSummary(impactLogs), [impactLogs]);
   const weeklyData = useMemo(() => buildWeeklyChartData(impactLogs), [impactLogs]);
-  const distributionData = useMemo(
-    () => buildCategoryDistributionData(impactLogs),
-    [impactLogs]
-  );
+  const distributionData = useMemo(() => buildCategoryDistributionData(impactLogs), [impactLogs]);
   const monthlyData = useMemo(() => buildMonthlyProgressData(impactLogs), [impactLogs]);
 
   return (

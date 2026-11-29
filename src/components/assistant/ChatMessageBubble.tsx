@@ -1,10 +1,15 @@
+import React from 'react';
 import { Bot, Cpu, Sparkles, User } from 'lucide-react';
 import type { ChatMessage } from '../../types';
 
 /**
  * Renders a single user or assistant chat bubble with explicit AI vs Rule-Based Fallback attribution.
  */
-export function ChatMessageBubble({ message }: { message: ChatMessage }) {
+export const ChatMessageBubble = React.memo(function ChatMessageBubble({
+  message,
+}: {
+  message: ChatMessage;
+}) {
   const isUser = message.role === 'user';
 
   return (
@@ -17,9 +22,7 @@ export function ChatMessageBubble({ message }: { message: ChatMessage }) {
 
       <div
         className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
-          isUser
-            ? 'bg-teal-700 text-white'
-            : 'border border-slate-200 bg-slate-50 text-slate-900'
+          isUser ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-slate-50 text-slate-900'
         }`}
       >
         {!isUser && (
@@ -48,4 +51,4 @@ export function ChatMessageBubble({ message }: { message: ChatMessage }) {
       )}
     </div>
   );
-}
+});

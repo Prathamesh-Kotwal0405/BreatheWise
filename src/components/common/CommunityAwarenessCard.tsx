@@ -1,5 +1,5 @@
 import { Share2, Wind } from 'lucide-react';
-import { useBreathwise } from '../../context/BreathwiseContext';
+import { useBreathwise } from '../../hooks/useBreathwise';
 import { formatUpdatedTimestamp } from '../../utils/aqiUtils';
 import { buildCommunityShareText } from '../../utils/communityShare';
 import { getAqiRecommendations } from '../../utils/recommendationEngine';
@@ -42,11 +42,10 @@ export function CommunityAwarenessCard() {
     <Card as="section" ariaLabel="Community awareness card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
-            Shareable Community Awareness Card
-          </h2>
+          <h2 className="text-base font-bold text-slate-900">Shareable Community Awareness Card</h2>
           <p className="text-xs text-slate-600">
-            Share current air conditions and practical precautions with neighbors, RWAs, or school groups.
+            Share current air conditions and practical precautions with neighbors, RWAs, or school
+            groups.
           </p>
         </div>
         <button
@@ -70,9 +69,7 @@ export function CommunityAwarenessCard() {
           <AqiBadge category={airQuality.category} size="sm" />
         </div>
 
-        <p className="mt-2.5 text-xs font-semibold text-slate-900">
-          {recommendations.headline}
-        </p>
+        <p className="mt-2.5 text-xs font-semibold text-slate-900">{recommendations.headline}</p>
         <p className="mt-1 text-xs text-slate-700">{recommendations.windowGuidance}</p>
         <p className="mt-2 text-[11px] text-slate-500">
           PM2.5: {airQuality.pm25} µg/m³ • PM10: {airQuality.pm10} µg/m³ • Updated{' '}

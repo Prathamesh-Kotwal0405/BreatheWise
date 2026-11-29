@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Menu, SlidersHorizontal, Wind, X } from 'lucide-react';
-import { useBreathwise } from '../../context/BreathwiseContext';
-import { AqiBadge } from './AqiBadge';
+import { SlidersHorizontal, Wind } from 'lucide-react';
+import { NAV_ITEMS } from '../../data/navigation';
+import { useBreathwise } from '../../hooks/useBreathwise';
+import { AppHeader } from './AppHeader';
+import { MobileDrawer } from './MobileDrawer';
 import { OnboardingModal } from './OnboardingModal';
-import { NAV_ITEMS, SidebarNav } from './SidebarNav';
+import { SidebarNav } from './SidebarNav';
 import { ToastContainer } from './ToastContainer';
 
 /**
@@ -17,17 +19,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   const currentNav = NAV_ITEMS.find((item) => item.to === location.pathname) ?? NAV_ITEMS[0];
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
+  const hasSensitiveMember =
+    preferences.hasChildren || preferences.hasElderly || preferences.hasRespiratorySensitivity;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -83,9 +76,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {preferences.city.name} • Family of {preferences.familySize}
               </p>
               <p className="mt-0.5 text-xs text-slate-600">
-                {preferences.hasChildren ||
-                preferences.hasElderly ||
-                preferences.hasRespiratorySensitivity
+                {hasSensitiveMember
                   ? 'Sensitive-member precautions active'
                   : 'Standard household precautions'}
               </p>
@@ -93,100 +84,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {mobileMenuOpen && (
-          <div
-            className="fixed inset-0 z-40 lg:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation"
-          >
-            <div
-              className="fixed inset-0 bg-slate-900/40"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-hidden="true"
-            />
-            <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white">
-                    <Wind className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <span className="block text-base font-bold text-slate-900">Breathwise</span>
-                    <span className="block text-[11px] text-teal-700">
-                      Smarter Choices. Cleaner Air.
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-              <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
-              <div className="border-t border-slate-100 p-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setIsOnboardingOpen(true);
-                  }}
-                  className="w-full rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100"
-                >
-                  Personalize Family Profile
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <MobileDrawer
+          isOpen={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          onOpenPersonalize={() => setIsOnboardingOpen(true)}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(true)}
-                  aria-label="Open navigation menu"
-                  className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
-                >
-                  <Menu className="h-5 w-5" aria-hidden="true" />
-                </button>
-                <div>
-                  <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
-                    {currentNav.label}
-                  </h1>
-                  <p className="hidden text-xs text-slate-600 sm:block">
-                    Smarter Choices. Cleaner Air. Healthier Lives.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 sm:flex">
-                  <span className="text-xs font-medium text-slate-600">
-                    {airQuality.location.name}:
-                  </span>
-                  <span className="text-sm font-bold text-slate-900">
-                    AQI {airQuality.aqi}
-                  </span>
-                  <AqiBadge category={airQuality.category} size="sm" />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsOnboardingOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{preferences.onboardingCompleted ? 'Family Profile' : 'Personalize'}</span>
-                </button>
-              </div>
-            </div>
-          </header>
+          <AppHeader
+            pageTitle={currentNav.label}
+            airQuality={airQuality}
+            onboardingCompleted={preferences.onboardingCompleted}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onOpenPersonalize={() => setIsOnboardingOpen(true)}
+          />
 
           <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
             {children}

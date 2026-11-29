@@ -1,9 +1,4 @@
-export type AqiCategory =
-  | 'Good'
-  | 'Satisfactory/Moderate'
-  | 'Poor'
-  | 'Very Poor'
-  | 'Severe';
+export type AqiCategory = 'Good' | 'Satisfactory/Moderate' | 'Poor' | 'Very Poor' | 'Severe';
 
 export type DataSourceStatus = 'live' | 'forecast' | 'cached' | 'demo';
 
@@ -39,12 +34,7 @@ export interface AirQualityReading {
 }
 
 export type CommuteMethod =
-  | 'car'
-  | 'motorbike'
-  | 'public_transit'
-  | 'bicycle'
-  | 'walk'
-  | 'work_from_home';
+  'car' | 'motorbike' | 'public_transit' | 'bicycle' | 'walk' | 'work_from_home';
 
 export type WorkRoutine = 'office' | 'wfh' | 'hybrid';
 
@@ -76,13 +66,7 @@ export interface PlannerActivity {
 }
 
 export type IndoorTopic =
-  | 'ventilation'
-  | 'dust'
-  | 'cooking'
-  | 'humidity'
-  | 'purifier'
-  | 'smoking'
-  | 'sources';
+  'ventilation' | 'dust' | 'cooking' | 'humidity' | 'purifier' | 'smoking' | 'sources';
 
 export interface IndoorGuideItem {
   id: string;
@@ -127,10 +111,7 @@ export interface ImpactActionLog {
 }
 
 export type SimulatorScenarioId =
-  | 'car_to_transit'
-  | 'avoid_trip'
-  | 'reduce_electricity'
-  | 'reusable_bags';
+  'car_to_transit' | 'avoid_trip' | 'reduce_electricity' | 'reusable_bags';
 
 export interface SimulatorScenario {
   id: SimulatorScenarioId;

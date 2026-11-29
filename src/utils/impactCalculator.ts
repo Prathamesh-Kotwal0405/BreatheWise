@@ -1,9 +1,5 @@
 import { SIMULATOR_SCENARIOS } from '../data/presets';
-import type {
-  ImpactActionLog,
-  SimulatorScenario,
-  SimulatorScenarioId,
-} from '../types';
+import type { ImpactActionLog, SimulatorScenario, SimulatorScenarioId } from '../types';
 
 export interface ImpactSummary {
   totalCo2AvoidedKg: number;

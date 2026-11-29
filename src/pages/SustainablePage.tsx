@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { SUSTAINABLE_ALTERNATIVES } from '../data/presets';
-import { useBreathwise } from '../context/BreathwiseContext';
+import { useBreathwise } from '../hooks/useBreathwise';
 import type { SustainableCategory } from '../types';
 import { Card } from '../components/common/Card';
 import { FilterTabs } from '../components/common/FilterTabs';
@@ -45,9 +45,7 @@ export function SustainablePage() {
       <Card as="section" ariaLabel="Adopted sustainable alternatives summary">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Sustainable Everyday Alternatives
-            </h2>
+            <h2 className="text-lg font-bold text-slate-900">Sustainable Everyday Alternatives</h2>
             <p className="mt-1 text-sm text-slate-600">
               Personalized for a household of {preferences.familySize} (
               {preferences.commuteMethod.replace('_', ' ')} commute).
@@ -59,7 +57,10 @@ export function SustainablePage() {
               <p className="text-xs font-medium text-emerald-800">
                 Adopted Habits ({adoptedAlternativeIds.length}/{SUSTAINABLE_ALTERNATIVES.length})
               </p>
-              <p data-testid="adopted-co2-potential" className="text-base font-extrabold text-emerald-950">
+              <p
+                data-testid="adopted-co2-potential"
+                className="text-base font-extrabold text-emerald-950"
+              >
                 ~{adoptedAnnualPotential} kg CO2/year potential
               </p>
             </div>
@@ -80,9 +81,7 @@ export function SustainablePage() {
             key={item.id}
             item={item}
             isAdopted={adoptedAlternativeIds.includes(item.id)}
-            isPersonalizedMatch={Boolean(
-              item.recommendedFor?.includes(preferences.commuteMethod)
-            )}
+            isPersonalizedMatch={Boolean(item.recommendedFor?.includes(preferences.commuteMethod))}
             onToggleAdopted={toggleAdoptedAlternative}
           />
         ))}

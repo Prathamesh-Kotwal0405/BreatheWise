@@ -1,17 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import { PRESET_CITIES } from '../../data/presets';
-import { useBreathwise } from '../../context/BreathwiseContext';
+import { useBreathwise } from '../../hooks/useBreathwise';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import type { CommuteMethod, OutdoorFrequency, UserPreferences, WorkRoutine } from '../../types';
 
 export function OnboardingModal() {
-  const {
-    preferences,
-    isOnboardingOpen,
-    setIsOnboardingOpen,
-    updatePreferences,
-    pushToast,
-  } = useBreathwise();
+  const { preferences, isOnboardingOpen, setIsOnboardingOpen, updatePreferences, pushToast } =
+    useBreathwise();
 
   const [formState, setFormState] = useState<UserPreferences>(preferences);
   const [familySizeInput, setFamilySizeInput] = useState<string>(String(preferences.familySize));
@@ -25,16 +21,7 @@ export function OnboardingModal() {
     }
   }, [isOnboardingOpen, preferences]);
 
-  useEffect(() => {
-    if (!isOnboardingOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOnboardingOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOnboardingOpen, setIsOnboardingOpen]);
+  useEscapeKey(isOnboardingOpen, () => setIsOnboardingOpen(false));
 
   if (!isOnboardingOpen) return null;
 
@@ -116,7 +103,10 @@ export function OnboardingModal() {
             </div>
 
             <div>
-              <label htmlFor="onboard-family-size" className="block text-sm font-medium text-slate-800">
+              <label
+                htmlFor="onboard-family-size"
+                className="block text-sm font-medium text-slate-800"
+              >
                 Household Size
               </label>
               <input

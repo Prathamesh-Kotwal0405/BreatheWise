@@ -100,9 +100,7 @@ export function ImpactChartsGrid({
 
       <Card as="section" ariaLabel="Monthly progress chart">
         <h2 className="text-base font-bold text-slate-900">Monthly Progress</h2>
-        <p className="mt-0.5 text-xs text-slate-600">
-          Weekly estimated CO2 avoided over 4 weeks
-        </p>
+        <p className="mt-0.5 text-xs text-slate-600">Weekly estimated CO2 avoided over 4 weeks</p>
         <div
           role="img"
           aria-label="Area chart showing 4-week monthly progress of estimated CO2 avoided"

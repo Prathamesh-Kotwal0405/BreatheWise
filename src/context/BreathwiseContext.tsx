@@ -1,9 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { DEFAULT_USER_PREFERENCES } from '../data/presets';
-import {
-  buildDemoAirQualityReading,
-  fetchAirQualityForLocation,
-} from '../services/airQualityService';
+import { useAirQuality } from '../hooks/useAirQuality';
+import { useToasts } from '../hooks/useToasts';
 import {
   clearAllAppData,
   clearSessionApiKey,
@@ -24,58 +22,22 @@ import {
   setSessionApiKey,
 } from '../services/storageService';
 import type {
-  AirQualityReading,
   ChatMessage,
   CityLocation,
   ImpactActionLog,
   PlannerActivity,
   UserPreferences,
 } from '../types';
+import { BreathwiseContext, type BreathwiseContextValue } from './breathwiseContextValue';
 
-export interface ToastItem {
-  id: string;
-  message: string;
-  variant: 'success' | 'info' | 'warning' | 'error';
-}
-
-interface BreathwiseContextValue {
-  preferences: UserPreferences;
-  airQuality: AirQualityReading;
-  isLoadingAqi: boolean;
-  aqiError: string | null;
-  completedPlannerIds: string[];
-  impactLogs: ImpactActionLog[];
-  adoptedAlternativeIds: string[];
-  chatHistory: ChatMessage[];
-  hasSessionApiKey: boolean;
-  configuredModel: string;
-  toasts: ToastItem[];
-  isOnboardingOpen: boolean;
-  setIsOnboardingOpen: (open: boolean) => void;
-  updatePreferences: (next: UserPreferences) => void;
-  selectLocation: (location: CityLocation) => Promise<void>;
-  refreshAirQuality: () => Promise<void>;
-  togglePlannerActivity: (activity: PlannerActivity) => void;
-  addImpactLog: (entry: Omit<ImpactActionLog, 'id'>) => void;
-  toggleAdoptedAlternative: (alternativeId: string) => void;
-  appendChatMessages: (messages: ChatMessage[]) => void;
-  clearChat: () => void;
-  updateAiSessionSettings: (apiKey: string, model: string) => void;
-  clearAiSessionKey: () => void;
-  resetAllData: () => void;
-  pushToast: (message: string, variant?: ToastItem['variant']) => void;
-  dismissToast: (id: string) => void;
-}
-
-const BreathwiseContext = createContext<BreathwiseContextValue | null>(null);
-
+/**
+ * Provides persisted preferences, live/cached AQI state, planner progress, impact logs, and chat history.
+ */
 export function BreathwiseProvider({ children }: { children: React.ReactNode }) {
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadUserPreferences());
-  const [airQuality, setAirQuality] = useState<AirQualityReading>(() =>
-    buildDemoAirQualityReading(loadUserPreferences().city)
-  );
-  const [isLoadingAqi, setIsLoadingAqi] = useState<boolean>(true);
-  const [aqiError, setAqiError] = useState<string | null>(null);
+  const { airQuality, isLoadingAqi, aqiError, loadAqi } = useAirQuality(preferences.city);
+  const { toasts, pushToast, dismissToast } = useToasts();
+
   const [completedPlannerIds, setCompletedPlannerIds] = useState<string[]>(
     () => loadPlannerCompletion().completedIds
   );
@@ -84,47 +46,11 @@ export function BreathwiseProvider({ children }: { children: React.ReactNode }) 
     loadAdoptedAlternatives()
   );
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>(() => loadChatHistory());
-  const [hasSessionApiKey, setHasSessionApiKey] = useState<boolean>(
-    () => Boolean(getSessionApiKey())
+  const [hasSessionApiKey, setHasSessionApiKey] = useState<boolean>(() =>
+    Boolean(getSessionApiKey())
   );
   const [configuredModel, setConfiguredModelState] = useState<string>(() => getConfiguredModel());
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
-
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
-  }, []);
-
-  const pushToast = useCallback(
-    (message: string, variant: ToastItem['variant'] = 'info') => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, message, variant }]);
-      window.setTimeout(() => {
-        dismissToast(id);
-      }, 4500);
-    },
-    [dismissToast]
-  );
-
-  const loadAqi = useCallback(async (city: CityLocation, forceRefresh = false) => {
-    setIsLoadingAqi(true);
-    setAqiError(null);
-    try {
-      const reading = await fetchAirQualityForLocation(city, { forceRefresh });
-      setAirQuality(reading);
-    } catch {
-      setAqiError('Could not fetch live forecast; showing offline demo baseline.');
-      setAirQuality(buildDemoAirQualityReading(city));
-    } finally {
-      setIsLoadingAqi(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadAqi(preferences.city, false);
-    // Intentionally run on initial mount for saved city
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const updatePreferences = useCallback(
     (next: UserPreferences) => {
@@ -140,10 +66,7 @@ export function BreathwiseProvider({ children }: { children: React.ReactNode }) 
 
   const selectLocation = useCallback(
     async (location: CityLocation) => {
-      const nextPrefs: UserPreferences = {
-        ...preferences,
-        city: location,
-      };
+      const nextPrefs: UserPreferences = { ...preferences, city: location };
       setPreferences(nextPrefs);
       saveUserPreferences(nextPrefs);
       await loadAqi(location, true);
@@ -157,41 +80,38 @@ export function BreathwiseProvider({ children }: { children: React.ReactNode }) 
     pushToast(`Updated air quality for ${preferences.city.name}`, 'info');
   }, [loadAqi, preferences.city, pushToast]);
 
-  const togglePlannerActivity = useCallback(
-    (activity: PlannerActivity) => {
-      const today = getTodayDateKey();
-      const plannerLogId = `planner-${today}-${activity.id}`;
+  const togglePlannerActivity = useCallback((activity: PlannerActivity) => {
+    const today = getTodayDateKey();
+    const plannerLogId = `planner-${today}-${activity.id}`;
 
-      setCompletedPlannerIds((prev) => {
-        const alreadyDone = prev.includes(activity.id);
-        const nextIds = alreadyDone
-          ? prev.filter((id) => id !== activity.id)
-          : [...prev, activity.id];
-        savePlannerCompletion({ date: today, completedIds: nextIds });
+    setCompletedPlannerIds((prev) => {
+      const alreadyDone = prev.includes(activity.id);
+      const nextIds = alreadyDone
+        ? prev.filter((id) => id !== activity.id)
+        : [...prev, activity.id];
+      savePlannerCompletion({ date: today, completedIds: nextIds });
 
-        setImpactLogs((currentLogs) => {
-          const updatedLogs = alreadyDone
-            ? currentLogs.filter((item) => item.id !== plannerLogId)
-            : [
-                ...currentLogs,
-                {
-                  id: plannerLogId,
-                  date: today,
-                  label: activity.title,
-                  category: 'planner' as const,
-                  co2AvoidedKg: activity.estimatedCo2Kg,
-                  fuelSavedLiters: activity.id === 'afternoon-commute' ? 0.5 : 0,
-                },
-              ];
-          saveImpactLogs(updatedLogs);
-          return updatedLogs;
-        });
-
-        return nextIds;
+      setImpactLogs((currentLogs) => {
+        const updatedLogs = alreadyDone
+          ? currentLogs.filter((item) => item.id !== plannerLogId)
+          : [
+              ...currentLogs,
+              {
+                id: plannerLogId,
+                date: today,
+                label: activity.title,
+                category: 'planner' as const,
+                co2AvoidedKg: activity.estimatedCo2Kg,
+                fuelSavedLiters: activity.id === 'afternoon-commute' ? 0.5 : 0,
+              },
+            ];
+        saveImpactLogs(updatedLogs);
+        return updatedLogs;
       });
-    },
-    []
-  );
+
+      return nextIds;
+    });
+  }, []);
 
   const addImpactLog = useCallback(
     (entry: Omit<ImpactActionLog, 'id'>) => {
@@ -213,9 +133,7 @@ export function BreathwiseProvider({ children }: { children: React.ReactNode }) 
     (alternativeId: string) => {
       setAdoptedAlternativeIds((prev) => {
         const exists = prev.includes(alternativeId);
-        const next = exists
-          ? prev.filter((id) => id !== alternativeId)
-          : [...prev, alternativeId];
+        const next = exists ? prev.filter((id) => id !== alternativeId) : [...prev, alternativeId];
         saveAdoptedAlternatives(next);
         pushToast(
           exists ? 'Removed from adopted habits' : 'Marked sustainable alternative as adopted',
@@ -266,8 +184,7 @@ export function BreathwiseProvider({ children }: { children: React.ReactNode }) 
     clearAllAppData();
     setPreferences(DEFAULT_USER_PREFERENCES);
     setCompletedPlannerIds([]);
-    const resetLogs = loadImpactLogs();
-    setImpactLogs(resetLogs);
+    setImpactLogs(loadImpactLogs());
     setAdoptedAlternativeIds([]);
     setChatHistory([]);
     setHasSessionApiKey(false);
@@ -335,12 +252,4 @@ export function BreathwiseProvider({ children }: { children: React.ReactNode }) 
   );
 
   return <BreathwiseContext.Provider value={value}>{children}</BreathwiseContext.Provider>;
-}
-
-export function useBreathwise(): BreathwiseContextValue {
-  const ctx = useContext(BreathwiseContext);
-  if (!ctx) {
-    throw new Error('useBreathwise must be used inside a BreathwiseProvider');
-  }
-  return ctx;
 }

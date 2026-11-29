@@ -35,10 +35,7 @@ export function AqiTrendChart({ data, cityName }: AqiTrendChartProps) {
             tick={{ fontSize: 12, fill: '#475569' }}
             axisLine={{ stroke: '#cbd5e1' }}
           />
-          <YAxis
-            tick={{ fontSize: 12, fill: '#475569' }}
-            axisLine={{ stroke: '#cbd5e1' }}
-          />
+          <YAxis tick={{ fontSize: 12, fill: '#475569' }} axisLine={{ stroke: '#cbd5e1' }} />
           <Tooltip
             contentStyle={{
               borderRadius: '12px',

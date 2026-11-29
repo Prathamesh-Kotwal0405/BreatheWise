@@ -14,10 +14,7 @@ import {
   saveUserPreferences,
   setSessionApiKey,
 } from '../services/storageService';
-import {
-  calculateImpactSummary,
-  calculateSimulatorImpact,
-} from '../utils/impactCalculator';
+import { calculateImpactSummary, calculateSimulatorImpact } from '../utils/impactCalculator';
 
 describe('AI service integration & fallback', () => {
   const sampleReading = buildDemoAirQualityReading(PRESET_CITIES[0]); // New Delhi AQI 268
@@ -50,9 +47,7 @@ describe('AI service integration & fallback', () => {
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(OPENROUTER_API_URL);
     const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
     expect(init.method).toBe('POST');
-    expect((init.headers as Record<string, string>).Authorization).toBe(
-      'Bearer test-session-key'
-    );
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-session-key');
     expect(res.modelUsed).toBe('openrouter/free');
     expect(res.content).not.toContain('<script>');
     expect(res.content).toContain('1. Situation assessment:');

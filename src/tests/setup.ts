@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import React from 'react';
 import { afterEach, vi } from 'vitest';
 
-// Mock ResizeObserver for Recharts ResponsiveContainer in JSDOM
 class ResizeObserverMock {
   observe() {}
   unobserve() {}
@@ -10,9 +10,17 @@ class ResizeObserverMock {
 }
 
 globalThis.ResizeObserver = ResizeObserverMock;
-
-// Ensure scrollIntoView exists in JSDOM
 Element.prototype.scrollIntoView = vi.fn();
+
+// Provide deterministic dimensions for Recharts ResponsiveContainer in JSDOM
+vi.mock('recharts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('recharts')>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { style: { width: 500, height: 240 } }, children),
+  };
+});
 
 afterEach(() => {
   cleanup();

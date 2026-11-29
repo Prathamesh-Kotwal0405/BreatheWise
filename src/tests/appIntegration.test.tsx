@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
 function mockOpenMeteoResponses(aqi = 185, pm25 = 92, pm10 = 148) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -37,11 +38,14 @@ describe('Breathwise Application Integration & Accessibility', () => {
     window.history.pushState({}, '', '/');
   });
 
-  it('renders Dashboard with live/forecast AQI, PM2.5, PM10, weather, and accessible skip link', async () => {
+  it('renders Dashboard with AQI, PM2.5, PM10, weather, onboarding banner, and skip link', async () => {
     mockOpenMeteoResponses(185, 92, 148);
     render(<App />);
 
     expect(screen.getByText('Skip to main content')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Personalize Breathwise for your family in 30 seconds/i)
+    ).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId('current-aqi-value')).toHaveTextContent('185');
@@ -60,8 +64,7 @@ describe('Breathwise Application Integration & Accessibility', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const plannerLink = await screen.findByRole('link', { name: 'Daily Planner' });
-    await user.click(plannerLink);
+    await user.click(await screen.findByRole('link', { name: 'Daily Planner' }));
 
     const pctNode = await screen.findByTestId('planner-completion-pct');
     expect(pctNode).toHaveTextContent('0%');
@@ -81,8 +84,7 @@ describe('Breathwise Application Integration & Accessibility', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const personalizeBtn = await screen.findByRole('button', { name: /Personalize/i });
-    await user.click(personalizeBtn);
+    await user.click(await screen.findByRole('button', { name: /Set Family Profile/i }));
 
     const familySizeInput = screen.getByLabelText('Household Size');
     await user.clear(familySizeInput);
@@ -103,34 +105,43 @@ describe('Breathwise Application Integration & Accessibility', () => {
     expect(screen.getByText(/Family of 5/)).toBeInTheDocument();
   });
 
-  it('interacts with AI Assistant fallback and Impact Simulator', async () => {
+  it('interacts with AI Assistant fallback, Impact Simulator, and quick-action validation', async () => {
     mockOpenMeteoResponses(310, 210, 290);
     const user = userEvent.setup();
     render(<App />);
 
-    // AI Assistant fallback test
     await user.click(await screen.findByRole('link', { name: 'AI Assistant' }));
-    const suggestedBtn = await screen.findByRole('button', {
-      name: 'Is it safe to go for a morning walk?',
-    });
-    await user.click(suggestedBtn);
+    await user.click(
+      await screen.findByRole('button', { name: 'Is it safe to go for a morning walk?' })
+    );
 
     await waitFor(() => {
       expect(screen.getByText('Rule-Based Fallback')).toBeInTheDocument();
     });
 
-    // Impact Tracker simulator test
     await user.click(screen.getByRole('link', { name: 'Impact Tracker' }));
-    const weeklySim = await screen.findByTestId('sim-weekly-co2');
-    expect(weeklySim).toHaveTextContent('4.2 kg');
+    expect(await screen.findByTestId('sim-weekly-co2')).toHaveTextContent('4.2 kg');
 
     await user.click(
       screen.getByRole('button', { name: /Adopt reusable shopping bags/i })
     );
     expect(screen.getByTestId('sim-weekly-co2')).toHaveTextContent('0.48 kg');
+
+    // Quick action form validation & successful logging
+    await user.click(screen.getByRole('button', { name: /Log Action/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Please enter a short description of the sustainable action.'
+    );
+
+    await user.type(
+      screen.getByPlaceholderText(/Took metro instead of car/i),
+      'Shared EV cab'
+    );
+    await user.click(screen.getByRole('button', { name: /Log Action/i }));
+    expect(await screen.findByText(/Logged "Shared EV cab"/i)).toBeInTheDocument();
   });
 
-  it('navigates to Indoor Air Quality, Sustainable Choices, and Settings', async () => {
+  it('filters Indoor Air Quality & Sustainable Choices, and manages Settings & Developer setup', async () => {
     mockOpenMeteoResponses(220, 120, 190);
     const user = userEvent.setup();
     render(<App />);
@@ -139,28 +150,44 @@ describe('Breathwise Application Integration & Accessibility', () => {
     expect(
       await screen.findByText(/Keep Windows Closed — High Outdoor Pollution/i)
     ).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Cooking Smoke' }));
+    expect(screen.getByText(/Cooking Smoke & Tadka Exhaust Control/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Smart Timed Ventilation & Draft Sealing/i)
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Sustainable Choices' }));
     expect(
       await screen.findByText('Sustainable Everyday Alternatives')
     ).toBeInTheDocument();
+    const adoptButtons = screen.getAllByRole('button', { name: 'Mark as Adopted' });
+    await user.click(adoptButtons[0]);
+    expect(screen.getByTestId('adopted-co2-potential')).not.toHaveTextContent('~0 kg');
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));
-    expect(await screen.findByText('Household Profile')).toBeInTheDocument();
     expect(
-      screen.getByText('Shareable Community Awareness Card')
+      await screen.findByText('Shareable Community Awareness Card')
     ).toBeInTheDocument();
-    expect(screen.getByText('Reset Application Data')).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText(/OpenRouter API Key/i)
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Household Profile').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('OpenRouter API Key')).not.toBeInTheDocument();
 
-    // Test Clear All Data confirmation flow
+    // Expand collapsible Developer GenAI Setup and save session key
+    await user.click(
+      screen.getByRole('button', { name: /Developer GenAI Setup/i })
+    );
+    await user.type(screen.getByLabelText('OpenRouter API Key'), 'sk-or-demo-key');
+    await user.click(screen.getByRole('button', { name: 'Save Session Configuration' }));
+    expect(window.sessionStorage.getItem('breathwise:session:openrouter_api_key')).toBe(
+      'sk-or-demo-key'
+    );
+
+    // Clear All Data flow
     await user.click(screen.getByRole('button', { name: /Clear All Data/i }));
     await user.click(screen.getByRole('button', { name: /Confirm Reset/i }));
     expect(
       await screen.findByText(/All saved Breathwise data and session credentials cleared/i)
     ).toBeInTheDocument();
+    expect(window.sessionStorage.getItem('breathwise:session:openrouter_api_key')).toBeNull();
   });
 
   it('switches city on Dashboard and closes onboarding modal on Escape key', async () => {
@@ -183,5 +210,23 @@ describe('Breathwise Application Integration & Accessibility', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+
+  it('renders graceful ErrorBoundary fallback when a child throws', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const BrokenChild = () => {
+      throw new Error('Unexpected UI error');
+    };
+
+    render(
+      <ErrorBoundary>
+        <BrokenChild />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Something went wrong while rendering this view'
+    );
+    consoleSpy.mockRestore();
   });
 });

@@ -1,39 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import {
-  BarChart3,
-  Bot,
-  CalendarCheck2,
-  Home,
-  LayoutDashboard,
-  Leaf,
-  Menu,
-  Settings,
-  SlidersHorizontal,
-  Wind,
-  X,
-} from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Menu, SlidersHorizontal, Wind, X } from 'lucide-react';
 import { useBreathwise } from '../../context/BreathwiseContext';
 import { AqiBadge } from './AqiBadge';
 import { OnboardingModal } from './OnboardingModal';
+import { NAV_ITEMS, SidebarNav } from './SidebarNav';
 import { ToastContainer } from './ToastContainer';
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/assistant', label: 'AI Assistant', icon: Bot },
-  { to: '/planner', label: 'Daily Planner', icon: CalendarCheck2 },
-  { to: '/indoor-air', label: 'Indoor Air Quality', icon: Home },
-  { to: '/impact', label: 'Impact Tracker', icon: BarChart3 },
-  { to: '/sustainable', label: 'Sustainable Choices', icon: Leaf },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
-
+/**
+ * Application shell providing a responsive sidebar, mobile drawer, sticky header,
+ * and accessible skip-to-content navigation.
+ */
 export function Layout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { airQuality, preferences, setIsOnboardingOpen } = useBreathwise();
@@ -62,7 +39,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
 
       <div className="flex min-h-screen">
-        {/* Desktop Sidebar */}
         <aside
           aria-label="Primary navigation"
           className="hidden w-68 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex"
@@ -86,28 +62,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </p>
           </div>
 
-          <nav className="flex-1 space-y-1 px-3 py-4">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-teal-50 text-teal-900 ring-1 ring-teal-200'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
+          <SidebarNav />
 
           <div className="border-t border-slate-100 p-4">
             <div className="rounded-xl border border-teal-100 bg-teal-50/70 p-3.5">
@@ -128,7 +83,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {preferences.city.name} • Family of {preferences.familySize}
               </p>
               <p className="mt-0.5 text-xs text-slate-600">
-                {preferences.hasChildren || preferences.hasElderly || preferences.hasRespiratorySensitivity
+                {preferences.hasChildren ||
+                preferences.hasElderly ||
+                preferences.hasRespiratorySensitivity
                   ? 'Sensitive-member precautions active'
                   : 'Standard household precautions'}
               </p>
@@ -136,9 +93,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+          <div
+            className="fixed inset-0 z-40 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+          >
             <div
               className="fixed inset-0 bg-slate-900/40"
               onClick={() => setMobileMenuOpen(false)}
@@ -166,29 +127,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-              <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.to === '/'}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
-                          isActive
-                            ? 'bg-teal-50 text-teal-900 ring-1 ring-teal-200'
-                            : 'text-slate-700 hover:bg-slate-100'
-                        }`
-                      }
-                    >
-                      <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  );
-                })}
-              </nav>
+              <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
               <div className="border-t border-slate-100 p-4">
                 <button
                   type="button"
@@ -205,7 +144,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {/* Main Content Area */}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">

@@ -47,8 +47,8 @@ Breathwise bridges these gaps in a fast, accessible, privacy-respecting web dash
    - Actionable habit swaps across Transportation, Household Energy, Shopping, Waste Management, Food & Lifestyle, and Outdoor Activities, personalized by commute type and persisted as adopted habits.
 
 7. **Family & Community Personalization + Settings**
-   - Captures minimal household preferences (city, family size, children/elderly/respiratory sensitivity, work routine, commute method, outdoor frequency) in browser `localStorage`.
-   - Provides a clean user-facing Settings page with Household Profile editing, shareable community awareness cards, privacy summary, and one-click full data reset (with developer API key inputs hidden from the public UI).
+   - Captures minimal household preferences (city, family size, children/elderly/respiratory sensitivity, work routine, commute method, outdoor frequency) in browser `localStorage`, backed by a first-visit Dashboard onboarding prompt.
+   - Provides a clean user-facing Settings page with Household Profile editing, visual shareable Community Awareness Card, privacy summary, one-click data reset, and a collapsed-by-default **Developer GenAI Setup** panel for optional `sessionStorage` OpenRouter testing.
 
 ---
 
@@ -68,15 +68,20 @@ Breathwise bridges these gaps in a fast, accessible, privacy-respecting web dash
 ```text
 src/
 ├── components/
-│   ├── common/          # Layout, Card, AqiBadge, LoadingSkeleton, OnboardingModal, ToastContainer
-│   └── dashboard/       # LocationSelector, AqiTrendChart
+│   ├── common/          # Layout, SidebarNav, Card, AqiBadge, FilterTabs, CommunityAwarenessCard, ErrorBoundary, LoadingSkeleton, OnboardingModal, ToastContainer
+│   ├── dashboard/       # AqiHeroCard, AqiTrendChart, LocationSelector, RecommendationsGrid
+│   ├── assistant/       # ChatMessageBubble, SuggestedQuestionsPanel
+│   ├── planner/         # PlannerSectionCard
+│   ├── indoor-air/      # IndoorGuideCard
+│   ├── impact/          # ImpactSummaryCards, ImpactChartsGrid, WhatIfSimulator, QuickActionForm
+│   └── sustainable/     # AlternativeCard
 ├── context/
 │   └── BreathwiseContext.tsx
 ├── data/
 │   └── presets.ts       # Preset cities, demo baselines, indoor guide, sustainable catalog, simulator scenarios
 ├── hooks/
 │   └── useDebounce.ts
-├── pages/               # Lazy-loaded route pages (Dashboard, Assistant, Planner, IndoorAir, Impact, Sustainable, Settings)
+├── pages/               # Concise lazy-loaded route pages
 ├── services/
 │   ├── aiService.ts         # OpenRouter native fetch client, error mapping, sanitization, rule-based fallback
 │   ├── airQualityService.ts # Open-Meteo integration, 15-min caching, geolocation matching, demo fallback
@@ -84,6 +89,7 @@ src/
 ├── tests/               # Vitest unit, service, integration, and accessibility tests
 └── utils/
     ├── aqiUtils.ts          # 5-tier AQI classification, formatting, source badges
+    ├── communityShare.ts    # Community advisory text builder
     ├── impactCalculator.ts  # Transparent CO2/fuel aggregation and simulator formulas
     └── recommendationEngine.ts # Pure AQI & household recommendation logic
 ```
@@ -140,8 +146,8 @@ npm run preview
 
 Breathwise integrates OpenRouter (`https://openrouter.ai/api/v1/chat/completions`, default model `openrouter/free`) in [src/services/aiService.ts](src/services/aiService.ts) via native `fetch()`.
 
-- For public end users, developer API key inputs are intentionally hidden from the **Settings** tab, and the AI Assistant automatically runs on Breathwise's deterministic 5-section **Rule-Based Fallback** engine when no session key is set.
-- For local developer testing, `sessionStorage` credential hooks remain supported in [src/services/storageService.ts](src/services/storageService.ts) (never persisted to `localStorage` or bundled into source).
+- For public end users, developer API key inputs remain collapsed by default in **Settings** (`Developer GenAI Setup`), and the AI Assistant automatically runs on Breathwise's deterministic 5-section **Rule-Based Fallback** engine when no session key is set.
+- Developers/evaluators can expand **Developer GenAI Setup** in **Settings** to configure an OpenRouter key in `sessionStorage` and choose a model (`openrouter/free` by default), handled via [src/services/storageService.ts](src/services/storageService.ts) (never persisted to `localStorage` or bundled into source).
 
 ### Security Notice
 
